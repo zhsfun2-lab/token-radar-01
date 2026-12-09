@@ -7,6 +7,25 @@
 
   var DATA = window.RADAR;
   if (!DATA) return;
+  // Startup check: the page trusts nothing about the board it is handed, so a bad data.js
+  // warns in the console instead of rendering a broken table.
+  function checkBoard() {
+    var rows = DATA.rows || [];
+    if (!Array.isArray(rows) || rows.length === 0) {
+      console.warn('token radar: no board rows in data.js');
+      return;
+    }
+    if (rows.length !== DATA.board_size) console.warn('token radar: board has ' + rows.length + ' rows, expected ' + DATA.board_size);
+    var bad = rows.filter(function (r) {
+      return !r.name || !r.slug || typeof r.rank !== 'number' || typeof r.tvl_usd !== 'number' || typeof r.implied_value_usd !== 'number' || typeof r.category_multiple !== 'number' || !Array.isArray(r.chains);
+    });
+    if (bad.length) console.warn('token radar: ' + bad.length + ' rows are missing a required field: ' + bad.slice(0, 5).map(function (r) { return r.slug || r.name || '?'; }).join(', '));
+    var ordered = rows.every(function (r, i) { return r.rank === i + 1; });
+    if (!ordered) console.warn('token radar: ranks are not 1..' + rows.length + ' in order');
+    var live = (DATA.live || []).length;
+    if (live === 0) console.warn('token radar: no live-token protocols set aside');
+  }
+  checkBoard();
   var app = document.getElementById('board');
   var state = { q: '', category: 'all', chain: 'all', watchOnly: false, tab: 'pre-token', sort: 'implied', dir: -1, selected: null };
 
